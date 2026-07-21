@@ -33,6 +33,7 @@ class GielinorDashboardOverlay extends Overlay
 {
     private static final int CARD_HEIGHT = 260;
     private static final int GAP = 12;
+    private static final int RECOMMENDATION_ROWS_PER_PAGE = 3;
     private static final DateTimeFormatter UPDATED = DateTimeFormatter.ofPattern("h:mm a")
         .withZone(ZoneId.systemDefault());
 
@@ -552,14 +553,14 @@ class GielinorDashboardOverlay extends Overlay
         g.drawString(ellipsize(loadout.getLabel(), g.getFontMetrics(), width), left,
             bounds.y + 92);
 
-        int columns = Math.max(4, Math.min(8, width / 62));
+        int columns = Math.max(4, Math.min(8, width / 88));
         int gearRows = Math.min(2, Math.max(1,
             (Math.min(loadout.getGear().size(), columns * 2) + columns - 1) / columns));
         int gearY = bounds.y + 112;
         drawLoadoutLabel(g, "GEAR", left, bounds.y + 106);
         drawLoadoutItems(g, loadout.getGear(), left, gearY, width, columns, 2);
 
-        int inventoryLabelY = gearY + gearRows * 31 + 9;
+        int inventoryLabelY = gearY + gearRows * 44 + 8;
         drawLoadoutLabel(g, "INVENTORY", left, inventoryLabelY);
         drawLoadoutItems(g, loadout.getInventory(), left, inventoryLabelY + 6,
             width, columns, 2);
@@ -567,7 +568,7 @@ class GielinorDashboardOverlay extends Overlay
 
     private void drawLoadoutLabel(Graphics2D g, String label, int x, int y)
     {
-        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 8));
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
         g.setColor(theme().muted());
         g.drawString(label, x, y);
     }
@@ -583,21 +584,26 @@ class GielinorDashboardOverlay extends Overlay
             int column = index % columns;
             int row = index / columns;
             int cellX = x + column * cellWidth;
-            int cellY = y + row * 31;
+            int cellY = y + row * 44;
             if (item.getItemId() > 0)
             {
                 BufferedImage icon = itemManager.getImage(item.getItemId());
                 if (icon != null)
                 {
-                    g.drawImage(icon, cellX + (cellWidth - 20) / 2, cellY, 20, 18, null);
+                    g.drawImage(icon, cellX + (cellWidth - 28) / 2, cellY, 28, 25, null);
                 }
             }
-            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 8));
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, cellWidth >= 90 ? 10 : 9));
             g.setColor(theme().text());
             FontMetrics metrics = g.getFontMetrics();
-            String label = ellipsize(item.getText(), metrics, cellWidth - 4);
-            g.drawString(label, cellX + (cellWidth - metrics.stringWidth(label)) / 2,
-                cellY + 27);
+            List<String> labels = wrapText(item.getText(), metrics, cellWidth - 6, 2);
+            int labelY = cellY + 33;
+            for (String label : labels)
+            {
+                g.drawString(label, cellX + (cellWidth - metrics.stringWidth(label)) / 2,
+                    labelY);
+                labelY += 10;
+            }
         }
     }
 
@@ -625,12 +631,12 @@ class GielinorDashboardOverlay extends Overlay
         g.setColor(theme().primary());
         g.drawString(ellipsize(title, g.getFontMetrics(), width), left, bounds.y + 93);
 
-        int first = slayerRecommendationPage * 4;
-        int end = Math.min(rows.size(), first + 4);
+        int first = slayerRecommendationPage * RECOMMENDATION_ROWS_PER_PAGE;
+        int end = Math.min(rows.size(), first + RECOMMENDATION_ROWS_PER_PAGE);
         for (int index = first; index < end; index++)
         {
             int row = index - first;
-            int y = bounds.y + 103 + row * 36;
+            int y = bounds.y + 103 + row * 47;
             drawRecommendationRow(g, rows.get(index), left, y, width);
         }
     }
@@ -641,7 +647,7 @@ class GielinorDashboardOverlay extends Overlay
         int slotWidth = width >= 500 ? 70 : 50;
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
         g.setColor(theme().muted());
-        g.drawString(row.getSlot().toUpperCase(java.util.Locale.ENGLISH), x, y + 22);
+        g.drawString(row.getSlot().toUpperCase(java.util.Locale.ENGLISH), x, y + 27);
 
         List<SlayerImageService.Detail> items = row.getAlternatives();
         int itemCount = Math.min(5, items.size());
@@ -653,16 +659,16 @@ class GielinorDashboardOverlay extends Overlay
             int cellX = x + slotWidth + rank * cellWidth;
             g.setColor(rank == 0 ? alpha(theme().positive(), 28)
                 : new Color(255, 255, 255, 10));
-            g.fillRoundRect(cellX + 2, y, Math.max(1, cellWidth - 5), 33, 5, 5);
+            g.fillRoundRect(cellX + 2, y, Math.max(1, cellWidth - 5), 44, 6, 6);
             g.setColor(rank == 0 ? alpha(theme().positive(), 115)
                 : new Color(255, 255, 255, 22));
-            g.drawRoundRect(cellX + 2, y, Math.max(1, cellWidth - 5), 33, 5, 5);
+            g.drawRoundRect(cellX + 2, y, Math.max(1, cellWidth - 5), 44, 6, 6);
             if (item.getItemId() > 0)
             {
                 BufferedImage icon = itemManager.getImage(item.getItemId());
                 if (icon != null)
                 {
-                    g.drawImage(icon, cellX + (cellWidth - 22) / 2, y + 1, 22, 20, null);
+                    g.drawImage(icon, cellX + (cellWidth - 26) / 2, y + 1, 26, 23, null);
                 }
             }
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 8));
@@ -671,17 +677,23 @@ class GielinorDashboardOverlay extends Overlay
             g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, cellWidth >= 70 ? 10 : 9));
             g.setColor(rank == 0 ? theme().positive() : theme().text());
             FontMetrics metrics = g.getFontMetrics();
-            String label = ellipsize(item.getText(), metrics, cellWidth - 3);
-            g.drawString(label, cellX + (cellWidth - metrics.stringWidth(label)) / 2,
-                y + 30);
+            List<String> labels = wrapText(item.getText(), metrics, cellWidth - 7, 2);
+            int labelY = y + 31;
+            for (String label : labels)
+            {
+                g.drawString(label, cellX + (cellWidth - metrics.stringWidth(label)) / 2,
+                    labelY);
+                labelY += 10;
+            }
         }
         g.setColor(new Color(255, 255, 255, 12));
-        g.drawLine(x, y + 33, x + width, y + 33);
+        g.drawLine(x, y + 45, x + width, y + 45);
     }
 
     private static int recommendationPageCount(SlayerImageService.Loadout loadout)
     {
-        return Math.max(1, (loadout.getRecommendations().size() + 3) / 4);
+        return Math.max(1, (loadout.getRecommendations().size()
+            + RECOMMENDATION_ROWS_PER_PAGE - 1) / RECOMMENDATION_ROWS_PER_PAGE);
     }
 
     static List<String> wrapText(String value, FontMetrics metrics, int width, int maxLines)
