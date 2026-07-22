@@ -38,7 +38,7 @@ class MarketClient
     }
 
     MoverLists fetchMovers(int minimumPercent, int minimumGpChange, int minimumDailyVolume,
-        int minimumItemValue, int minimumValuableSwing, int limit,
+        int minimumItemValue, int minimumValuableSwing, int minimumValuableVolume, int limit,
         Map<Integer, Long> bankQuantities, int bankLimit, String watchlistConfig)
         throws IOException
     {
@@ -103,7 +103,7 @@ class MarketClient
             boolean significant = Math.abs(percent) >= minimumPercent
                 || safeAbs(gpChange) >= minimumValuableSwing;
             if (current <= 0 || reference <= 0 || current < minimumItemValue
-                || volume < minimumDailyVolume || Math.abs(gpChange) < minimumGpChange
+                || volume < minimumValuableVolume || Math.abs(gpChange) < minimumGpChange
                 || !significant || Math.abs(percent) > 60)
             {
                 continue;

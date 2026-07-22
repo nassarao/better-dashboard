@@ -163,10 +163,11 @@ public interface GielinorBriefingConfig extends Config
 
     @Range(min = 0, max = 1_000_000)
     @ConfigItem(keyName = "minimumDailyVolume", name = "Minimum daily volume",
-        description = "Filter illiquid items", section = marketSection, position = 3)
+        description = "Liquidity filter for the broad market index",
+        section = marketSection, position = 3)
     default int minimumDailyVolume()
     {
-        return 3;
+        return 100;
     }
 
     @Range(min = 0, max = 1_000_000_000)
@@ -185,6 +186,15 @@ public interface GielinorBriefingConfig extends Config
     default int minimumValuableSwing()
     {
         return 500_000;
+    }
+
+    @Range(min = 0, max = 10_000)
+    @ConfigItem(keyName = "minimumValuableVolume", name = "Minimum valuable-item volume",
+        description = "Daily trades required for automatic expensive-item swings",
+        section = marketSection, position = 6)
+    default int minimumValuableVolume()
+    {
+        return 3;
     }
 
     @ConfigItem(keyName = "pinnedSkill", name = "Pinned skill",
