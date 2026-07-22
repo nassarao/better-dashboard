@@ -33,7 +33,7 @@ import okhttp3.Response;
 class SlayerImageService
 {
     private static final String API = "https://oldschool.runescape.wiki/api.php";
-    private static final String USER_AGENT = "GielinorDashboard RuneLite plugin/0.2";
+    private static final String USER_AGENT = "BetterDashboard RuneLite plugin/0.2";
     private static final Pattern DROP_LINE = Pattern.compile("(?m)^\\{\\{DropsLine\\|([^\\r\\n]*)");
     private static final Pattern PARAMETER = Pattern.compile("(?:^|\\|)([a-zA-Z]+)=([^|}]*)");
     private static final Pattern WIKI_LINK = Pattern.compile("\\[\\[([^]|#]+)(?:#[^]|]*)?(?:\\|([^]]+))?]]");

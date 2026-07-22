@@ -21,9 +21,11 @@ import net.runelite.client.plugins.loottracker.PluginLootReceived;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-    name = "Gielinor Dashboard",
-    description = "A large configurable dashboard for wealth, markets, activities, progress, and news",
-    tags = {"dashboard", "bank", "prices", "news", "slayer", "farming", "xp", "loot"}
+    name = "Better Dashboard",
+    description = "Bank value, GE movers, Slayer guides, farm runs, dailies, progress, and news in one configurable dashboard",
+    tags = {"account", "overview", "dashboard", "bank", "ge", "prices", "market",
+        "slayer", "farming", "farm", "birdhouse", "dailies", "tracker", "news",
+        "xp", "loot", "goals", "timers"}
 )
 public class GielinorBriefingPlugin extends Plugin
 {

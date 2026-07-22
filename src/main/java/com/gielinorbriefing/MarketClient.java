@@ -26,7 +26,7 @@ import okhttp3.Response;
 class MarketClient
 {
     private static final String API_ROOT = "https://prices.runescape.wiki/api/v1/osrs/";
-    private static final String USER_AGENT = "GielinorBriefing RuneLite plugin/0.1";
+    private static final String USER_AGENT = "BetterDashboard RuneLite plugin/0.2";
 
     private final OkHttpClient httpClient;
     private volatile Map<Integer, String> cachedNames;

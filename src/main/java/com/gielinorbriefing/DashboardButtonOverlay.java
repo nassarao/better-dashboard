@@ -44,7 +44,7 @@ class DashboardButtonOverlay extends Overlay
     public String getName()
     {
         // Stable, distinct persistence key for the canvas-corner launcher placement.
-        return "Gielinor Dashboard Launcher";
+        return "Better Dashboard Launcher";
     }
 
     @Override

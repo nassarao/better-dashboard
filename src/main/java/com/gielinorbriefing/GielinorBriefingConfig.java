@@ -84,7 +84,7 @@ public interface GielinorBriefingConfig extends Config
         description = "Show the Bank Portfolio Movers card", section = cardsSection, position = 1)
     default boolean showCardBankMovers() { return false; }
 
-    @ConfigItem(keyName = "showCardGeMarket", name = "GE market and watchlist",
+    @ConfigItem(keyName = "showCardGeMarket", name = "GE market watch",
         description = "Show the GE Market and Watchlist card", section = cardsSection, position = 2)
     default boolean showCardGeMarket() { return true; }
 

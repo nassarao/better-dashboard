@@ -40,7 +40,7 @@ class NewsClient
     {
         Request request = new Request.Builder()
             .url(NEWS_URL)
-            .header("User-Agent", "GielinorBriefing RuneLite plugin/0.1")
+            .header("User-Agent", "BetterDashboard RuneLite plugin/0.2")
             .build();
 
         try (Response response = httpClient.newCall(request).execute())
@@ -57,7 +57,7 @@ class NewsClient
         }
     }
 
-    private static List<NewsItem> parse(InputStream input) throws IOException
+    static List<NewsItem> parse(InputStream input) throws IOException
     {
         try
         {

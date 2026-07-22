@@ -164,7 +164,10 @@ class GielinorDashboardOverlay extends Overlay
     {
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 21));
         g.setColor(theme().primary());
-        g.drawString("GIELINOR DASHBOARD", x + 18, y + 33);
+        String playerName = client.getLocalPlayer() == null
+            || client.getLocalPlayer().getName() == null
+                ? "BETTER DASHBOARD" : client.getLocalPlayer().getName();
+        g.drawString(playerName, x + 18, y + 33);
 
         closeBounds = new Rectangle(x + width - 43, y + 12, 28, 28);
         editBounds = new Rectangle(x + width - 112, y + 12, 60, 28);
