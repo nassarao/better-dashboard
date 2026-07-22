@@ -5,6 +5,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -166,7 +167,7 @@ class DashboardDataService
         itemIds.put(DashboardWidgetType.BANK_MOVERS, snapshotBankMoverIds(briefing));
         itemIds.put(DashboardWidgetType.BANK_HISTORY,
             bankHistoryItemIds(bankHistory, demoBankHistory, bankHoldings));
-        itemIds.put(DashboardWidgetType.GE_MARKET, snapshotWatchlistIds(briefing));
+        itemIds.put(DashboardWidgetType.GE_MARKET, snapshotMarketIds(briefing));
         itemIds.put(DashboardWidgetType.GE_OFFERS, offerItemIds());
         itemIds.put(DashboardWidgetType.RECENT_LOOT, lootItemIds());
         itemIds.put(DashboardWidgetType.SLAYER, slayerItemIds());
@@ -338,11 +339,20 @@ class DashboardDataService
         {
             lines.add("Market index " + String.format("%+.2f%%", pulse.getIndexChange())
                 + " across " + pulse.getSampleSize() + " liquid items");
-            lines.add(pulse.getRising() + " rising · " + pulse.getFalling() + " falling · "
-                + pulse.getFlat() + " flat");
+        }
+        List<MarketMover> movers = rankedMarketMovers(snapshot, 4);
+        for (MarketMover mover : movers)
+        {
+            lines.add((mover.getGpChange() > 0 ? "↑ " : "↓ ") + mover.getName() + "  "
+                + formatGp(mover.getCurrentPrice()) + "  " + signedGp(mover.getGpChange())
+                + " (" + String.format("%+.1f%%", mover.getPercentChange()) + ")");
         }
         for (WatchlistItem item : snapshot.getWatchlist())
         {
+            if (containsMover(movers, item.getItemId()))
+            {
+                continue;
+            }
             lines.add(item.getName() + "  " + formatGp(item.getCurrentPrice()) + "  "
                 + String.format("%+.1f%%", item.getPercentChange()));
             if (lines.size() == 6)
@@ -351,6 +361,29 @@ class DashboardDataService
             }
         }
         return lines.isEmpty() ? lines("Market data is loading…") : lines;
+    }
+
+    static List<MarketMover> rankedMarketMovers(BriefingSnapshot snapshot, int limit)
+    {
+        List<MarketMover> movers = new ArrayList<>(snapshot.getGainers());
+        movers.addAll(snapshot.getLosers());
+        movers.sort(Comparator
+            .comparingLong((MarketMover mover) -> safeAbs(mover.getGpChange())).reversed()
+            .thenComparing(Comparator.comparingDouble(
+                (MarketMover mover) -> Math.abs(mover.getPercentChange())).reversed()));
+        return new ArrayList<>(movers.subList(0, Math.min(Math.max(0, limit), movers.size())));
+    }
+
+    private static boolean containsMover(List<MarketMover> movers, int itemId)
+    {
+        for (MarketMover mover : movers)
+        {
+            if (mover.getItemId() == itemId)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<String> offerLines()
@@ -469,16 +502,24 @@ class DashboardDataService
         return result;
     }
 
-    private static List<Integer> snapshotWatchlistIds(BriefingSnapshot snapshot)
+    private static List<Integer> snapshotMarketIds(BriefingSnapshot snapshot)
     {
         List<Integer> result = new ArrayList<>();
         if (snapshot.getMarketPulse().getSampleSize() > 0)
         {
             result.add(0);
-            result.add(0);
+        }
+        List<MarketMover> movers = rankedMarketMovers(snapshot, 4);
+        for (MarketMover mover : movers)
+        {
+            result.add(mover.getItemId());
         }
         for (WatchlistItem item : snapshot.getWatchlist())
         {
+            if (containsMover(movers, item.getItemId()))
+            {
+                continue;
+            }
             result.add(item.getItemId());
             if (result.size() == 6)
             {
@@ -486,6 +527,11 @@ class DashboardDataService
             }
         }
         return result;
+    }
+
+    private static long safeAbs(long value)
+    {
+        return value == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(value);
     }
 
     private List<String> bossLines()

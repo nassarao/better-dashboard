@@ -166,7 +166,25 @@ public interface GielinorBriefingConfig extends Config
         description = "Filter illiquid items", section = marketSection, position = 3)
     default int minimumDailyVolume()
     {
-        return 100;
+        return 3;
+    }
+
+    @Range(min = 0, max = 1_000_000_000)
+    @ConfigItem(keyName = "minimumValuableItemPrice", name = "Minimum valuable item price",
+        description = "Only show automatic GE swings for items worth at least this much",
+        section = marketSection, position = 4)
+    default int minimumValuableItemPrice()
+    {
+        return 5_000_000;
+    }
+
+    @Range(min = 0, max = 100_000_000)
+    @ConfigItem(keyName = "minimumValuableSwing", name = "Minimum valuable-item swing",
+        description = "Show expensive items moving by at least this much even below the percent threshold",
+        section = marketSection, position = 5)
+    default int minimumValuableSwing()
+    {
+        return 500_000;
     }
 
     @ConfigItem(keyName = "pinnedSkill", name = "Pinned skill",

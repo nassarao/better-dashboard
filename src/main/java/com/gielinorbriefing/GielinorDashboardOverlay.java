@@ -423,9 +423,11 @@ class GielinorDashboardOverlay extends Overlay
                 || type == DashboardWidgetType.RECENT_LOOT);
             g.setFont(new Font(Font.SANS_SERIF, headline ? Font.BOLD : Font.PLAIN,
                 headline ? 16 : 11));
-            boolean positive = line.startsWith("+") || line.contains("ready")
+            boolean positive = line.startsWith("+") || line.startsWith("↑")
+                || line.contains("ready")
                 || line.startsWith("✓");
-            boolean negative = line.contains(" -") || line.startsWith("-");
+            boolean negative = line.contains(" -") || line.startsWith("-")
+                || line.startsWith("↓");
             g.setColor(positive ? theme().positive() : negative ? theme().negative()
                 : headline ? theme().primary() : theme().text());
             int textX = bounds.x + 14;

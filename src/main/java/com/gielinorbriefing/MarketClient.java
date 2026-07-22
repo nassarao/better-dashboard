@@ -37,12 +37,14 @@ class MarketClient
         this.httpClient = httpClient;
     }
 
-    MoverLists fetchMovers(int minimumPercent, int minimumGpChange, int minimumDailyVolume, int limit,
+    MoverLists fetchMovers(int minimumPercent, int minimumGpChange, int minimumDailyVolume,
+        int minimumItemValue, int minimumValuableSwing, int limit,
         Map<Integer, Long> bankQuantities, int bankLimit, String watchlistConfig)
         throws IOException
     {
         Map<Integer, String> names = fetchNames();
         Map<Integer, PricePoint> recent = fetchPrices("5m");
+        Map<Integer, PricePoint> latest = fetchPrices("latest");
         Map<Integer, PricePoint> daily = fetchPrices("24h");
         List<MarketMover> candidates = new ArrayList<>();
         List<Double> liquidReturns = new ArrayList<>();
@@ -63,7 +65,6 @@ class MarketClient
             long current = currentPoint.getPrice();
             long reference = referencePoint.getPrice();
             long volume = referencePoint.getVolume();
-            long gpChange = current - reference;
             double percent = PriceChangeCalculator.percentChange(current, reference);
 
             if (current > 0 && reference > 0 && volume >= minimumDailyVolume
@@ -84,17 +85,35 @@ class MarketClient
                 }
             }
 
-            if (current <= 0 || reference <= 0 || volume < minimumDailyVolume
-                || Math.abs(gpChange) < minimumGpChange || Math.abs(percent) < minimumPercent)
+        }
+
+        for (Map.Entry<Integer, PricePoint> entry : latest.entrySet())
+        {
+            int itemId = entry.getKey();
+            PricePoint referencePoint = daily.get(itemId);
+            if (referencePoint == null)
             {
                 continue;
             }
-
+            long current = entry.getValue().getPrice();
+            long reference = referencePoint.getPrice();
+            long volume = referencePoint.getVolume();
+            long gpChange = current - reference;
+            double percent = PriceChangeCalculator.percentChange(current, reference);
+            boolean significant = Math.abs(percent) >= minimumPercent
+                || safeAbs(gpChange) >= minimumValuableSwing;
+            if (current <= 0 || reference <= 0 || current < minimumItemValue
+                || volume < minimumDailyVolume || Math.abs(gpChange) < minimumGpChange
+                || !significant || Math.abs(percent) > 60)
+            {
+                continue;
+            }
             candidates.add(new MarketMover(itemId, names.getOrDefault(itemId, "Item " + itemId),
                 current, reference, volume, gpChange, percent));
         }
 
-        candidates.sort(Comparator.comparingDouble(MarketMover::getPercentChange).reversed());
+        candidates.sort(Comparator.comparingLong(
+            (MarketMover mover) -> safeAbs(mover.getGpChange())).reversed());
         List<MarketMover> gainers = new ArrayList<>();
         List<MarketMover> losers = new ArrayList<>();
         for (MarketMover mover : candidates)
@@ -104,20 +123,19 @@ class MarketClient
                 gainers.add(mover);
             }
         }
-        for (int i = candidates.size() - 1; i >= 0 && losers.size() < limit; i--)
+        for (MarketMover mover : candidates)
         {
-            MarketMover mover = candidates.get(i);
-            if (mover.getPercentChange() < 0)
+            if (mover.getPercentChange() < 0 && losers.size() < limit)
             {
                 losers.add(mover);
             }
         }
 
         List<BankMover> bankMovers = calculateBankMovers(
-            bankQuantities, names, recent, daily, bankLimit);
+            bankQuantities, names, latest, daily, bankLimit);
         MarketPulse pulse = calculatePulse(liquidReturns, rising, falling, flat);
         List<WatchlistItem> watchlist = calculateWatchlist(
-            watchlistConfig, names, recent, daily);
+            watchlistConfig, names, latest, daily);
 
         return new MoverLists(
             Collections.unmodifiableList(gainers),
@@ -276,7 +294,7 @@ class MarketClient
     Map<Integer, Long> fetchLatestPrices() throws IOException
     {
         Map<Integer, Long> result = new HashMap<>();
-        fetchPrices("5m").forEach((id, point) -> result.put(id, point.getPrice()));
+        fetchPrices("latest").forEach((id, point) -> result.put(id, point.getPrice()));
         return result;
     }
 
@@ -287,8 +305,8 @@ class MarketClient
         for (Map.Entry<String, JsonElement> entry : data.entrySet())
         {
             JsonObject value = entry.getValue().getAsJsonObject();
-            Long high = nullableLong(value, "avgHighPrice");
-            Long low = nullableLong(value, "avgLowPrice");
+            Long high = nullableLong(value, "latest".equals(period) ? "high" : "avgHighPrice");
+            Long low = nullableLong(value, "latest".equals(period) ? "low" : "avgLowPrice");
             long price = PriceChangeCalculator.representativePrice(high, low);
             long volume = value.has("highPriceVolume") ? value.get("highPriceVolume").getAsLong() : 0;
             volume += value.has("lowPriceVolume") ? value.get("lowPriceVolume").getAsLong() : 0;
