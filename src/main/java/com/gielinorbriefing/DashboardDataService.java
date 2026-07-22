@@ -100,6 +100,12 @@ class DashboardDataService
         cachedAt = 0;
     }
 
+    void refreshBriefing()
+    {
+        briefingService.refreshSoon();
+        invalidate();
+    }
+
     void toggleDaily(int index)
     {
         List<DailyChecklistStore.Entry> entries = dailyStore.entries();

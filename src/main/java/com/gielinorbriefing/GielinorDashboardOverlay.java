@@ -987,7 +987,11 @@ class GielinorDashboardOverlay extends Overlay
     void toggleOpen()
     {
         open = !open;
-        if (!open)
+        if (open)
+        {
+            dataService.refreshBriefing();
+        }
+        else
         {
             editing = false;
             clearReorder();

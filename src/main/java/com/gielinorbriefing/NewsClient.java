@@ -8,6 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Singleton;
@@ -81,6 +82,8 @@ class NewsClient
                     parseDate(childText(item, "pubDate"))));
             }
 
+            items.sort(Comparator.comparing(NewsItem::getPublishedAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
             return Collections.unmodifiableList(items);
         }
         catch (ParserConfigurationException | SAXException ex)
@@ -135,4 +138,3 @@ class NewsClient
         }
     }
 }
-
