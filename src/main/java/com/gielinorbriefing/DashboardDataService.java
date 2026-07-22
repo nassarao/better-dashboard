@@ -334,33 +334,14 @@ class DashboardDataService
     private List<String> marketLines(BriefingSnapshot snapshot)
     {
         List<String> lines = new ArrayList<>();
-        MarketPulse pulse = snapshot.getMarketPulse();
-        if (pulse.getSampleSize() > 0)
-        {
-            lines.add("Market index " + String.format("%+.2f%%", pulse.getIndexChange())
-                + " across " + pulse.getSampleSize() + " liquid items");
-        }
-        List<MarketMover> movers = rankedMarketMovers(snapshot, 4);
+        List<MarketMover> movers = rankedMarketMovers(snapshot, config.marketMoverCount());
         for (MarketMover mover : movers)
         {
             lines.add((mover.getGpChange() > 0 ? "↑ " : "↓ ") + mover.getName() + "  "
                 + formatGp(mover.getCurrentPrice()) + "  " + signedGp(mover.getGpChange())
                 + " (" + String.format("%+.1f%%", mover.getPercentChange()) + ")");
         }
-        for (WatchlistItem item : snapshot.getWatchlist())
-        {
-            if (containsMover(movers, item.getItemId()))
-            {
-                continue;
-            }
-            lines.add(item.getName() + "  " + formatGp(item.getCurrentPrice()) + "  "
-                + String.format("%+.1f%%", item.getPercentChange()));
-            if (lines.size() == 6)
-            {
-                break;
-            }
-        }
-        return lines.isEmpty() ? lines("Market data is loading…") : lines;
+        return lines.isEmpty() ? lines("No valuable item swings match your filters.") : lines;
     }
 
     static List<MarketMover> rankedMarketMovers(BriefingSnapshot snapshot, int limit)
@@ -505,26 +486,10 @@ class DashboardDataService
     private static List<Integer> snapshotMarketIds(BriefingSnapshot snapshot)
     {
         List<Integer> result = new ArrayList<>();
-        if (snapshot.getMarketPulse().getSampleSize() > 0)
-        {
-            result.add(0);
-        }
-        List<MarketMover> movers = rankedMarketMovers(snapshot, 4);
+        List<MarketMover> movers = rankedMarketMovers(snapshot, Integer.MAX_VALUE);
         for (MarketMover mover : movers)
         {
             result.add(mover.getItemId());
-        }
-        for (WatchlistItem item : snapshot.getWatchlist())
-        {
-            if (containsMover(movers, item.getItemId()))
-            {
-                continue;
-            }
-            result.add(item.getItemId());
-            if (result.size() == 6)
-            {
-                break;
-            }
         }
         return result;
     }

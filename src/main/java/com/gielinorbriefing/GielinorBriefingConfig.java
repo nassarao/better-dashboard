@@ -197,6 +197,15 @@ public interface GielinorBriefingConfig extends Config
         return 3;
     }
 
+    @Range(min = 4, max = 50)
+    @ConfigItem(keyName = "marketMoverCount", name = "Number of valuable movers",
+        description = "Total expensive-item swings loaded across GE Market Watch pages",
+        section = marketSection, position = 7)
+    default int marketMoverCount()
+    {
+        return 20;
+    }
+
     @ConfigItem(keyName = "pinnedSkill", name = "Pinned skill",
         description = "Skill summarized by the XP widget", section = goalsSection, position = 0)
     default Skill pinnedSkill()

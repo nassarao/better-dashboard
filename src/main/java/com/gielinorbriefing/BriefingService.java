@@ -114,7 +114,8 @@ class BriefingService
             MarketClient.MoverLists movers = marketClient.fetchMovers(
                 config.minimumPercent(), config.minimumGpChange(), config.minimumDailyVolume(),
                 config.minimumValuableItemPrice(), config.minimumValuableSwing(),
-                config.minimumValuableVolume(), 6, bankPortfolioStore.load(), 6,
+                config.minimumValuableVolume(), config.marketMoverCount(),
+                bankPortfolioStore.load(), 6,
                 config.watchlist());
             gainers = movers.getGainers();
             losers = movers.getLosers();

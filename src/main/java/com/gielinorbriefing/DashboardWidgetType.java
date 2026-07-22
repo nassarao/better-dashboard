@@ -9,7 +9,7 @@ public enum DashboardWidgetType
 {
     BANK_HISTORY("Bank Value History", true, 1),
     BANK_MOVERS("Bank Portfolio Movers", false, 1),
-    GE_MARKET("GE Market & Watchlist", true, 1),
+    GE_MARKET("GE Market Watch", true, 1),
     GE_OFFERS("Active GE Offers", false, 1),
     NEWS("Old School News", true, 1),
     SLAYER("Slayer Task & Wiki Guide", true, 1),

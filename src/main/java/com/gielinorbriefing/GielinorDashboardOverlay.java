@@ -34,6 +34,7 @@ class GielinorDashboardOverlay extends Overlay
 {
     private static final int CARD_HEIGHT = 260;
     private static final int GAP = 12;
+    private static final int GE_ITEMS_PER_PAGE = 4;
     private static final int RECOMMENDATION_ROWS_PER_PAGE = 3;
     private static final DateTimeFormatter UPDATED = DateTimeFormatter.ofPattern("h:mm a")
         .withZone(ZoneId.systemDefault());
@@ -55,6 +56,8 @@ class GielinorDashboardOverlay extends Overlay
     private boolean dragTargetAfter;
     private int farmPage;
     private int farmPageCount = 1;
+    private int gePage;
+    private int gePageCount = 1;
     private int slayerView;
     private int slayerRecommendationPage;
     private int scroll;
@@ -241,6 +244,12 @@ class GielinorDashboardOverlay extends Overlay
             farmPageCount = Math.max(1, farmPages.size());
             farmPage = Math.max(0, Math.min(farmPage, farmPageCount - 1));
         }
+        if (type == DashboardWidgetType.GE_MARKET)
+        {
+            gePageCount = Math.max(1,
+                (lines.size() + GE_ITEMS_PER_PAGE - 1) / GE_ITEMS_PER_PAGE);
+            gePage = Math.max(0, Math.min(gePage, gePageCount - 1));
+        }
         int configuredAlpha = config.dashboardOpacity() * 255 / 100;
         int alpha = editing && !visible ? Math.min(65, configuredAlpha)
             : configuredAlpha;
@@ -291,6 +300,11 @@ class GielinorDashboardOverlay extends Overlay
         g.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(),
             editing && !visible ? 100 : 220));
         String category = category(type);
+        if (type == DashboardWidgetType.GE_MARKET && !editing)
+        {
+            category = "BIGGEST 24H MOVES" + (gePageCount > 1
+                ? " · PAGE " + (gePage + 1) + "/" + gePageCount : "");
+        }
         if (type == DashboardWidgetType.SLAYER && !editing)
         {
             boolean bossAvailable = slayerImageService.getBossVariantName() != null;
@@ -386,6 +400,17 @@ class GielinorDashboardOverlay extends Overlay
 
         List<Integer> rowItemIds = snapshot.getItemIds().getOrDefault(type,
             Collections.emptyList());
+        if (type == DashboardWidgetType.GE_MARKET)
+        {
+            int first = gePage * GE_ITEMS_PER_PAGE;
+            int end = Math.min(lines.size(), first + GE_ITEMS_PER_PAGE);
+            lines = first < end ? new ArrayList<>(lines.subList(first, end))
+                : Collections.emptyList();
+            int itemEnd = Math.min(rowItemIds.size(), first + GE_ITEMS_PER_PAGE);
+            rowItemIds = first < itemEnd
+                ? new ArrayList<>(rowItemIds.subList(first, itemEnd))
+                : Collections.emptyList();
+        }
         if (type == DashboardWidgetType.FARM_RUNS)
         {
             drawFarmPatchLines(g, farmPages, bounds);
@@ -411,6 +436,10 @@ class GielinorDashboardOverlay extends Overlay
         {
             bottom = bounds.y + bounds.height - 27;
         }
+        else if (type == DashboardWidgetType.GE_MARKET && gePageCount > 1)
+        {
+            bottom -= 15;
+        }
         for (int index = 0; index < lines.size(); index++)
         {
             String line = lines.get(index);
@@ -419,7 +448,6 @@ class GielinorDashboardOverlay extends Overlay
                 break;
             }
             boolean headline = index == 0 && (type == DashboardWidgetType.BANK_HISTORY
-                || type == DashboardWidgetType.GE_MARKET
                 || type == DashboardWidgetType.RECENT_LOOT);
             g.setFont(new Font(Font.SANS_SERIF, headline ? Font.BOLD : Font.PLAIN,
                 headline ? 16 : 11));
@@ -463,6 +491,16 @@ class GielinorDashboardOverlay extends Overlay
                 lineY += wrappedLineHeight;
             }
             lineY += headline ? 7 : type == DashboardWidgetType.SLAYER ? 4 : 7;
+        }
+        if (type == DashboardWidgetType.GE_MARKET && gePageCount > 1 && !editing)
+        {
+            String pageHint = "Click for next page";
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
+            FontMetrics pageMetrics = g.getFontMetrics();
+            g.setColor(theme().muted());
+            g.drawString(pageHint, bounds.x + bounds.width - 14
+                    - pageMetrics.stringWidth(pageHint),
+                bounds.y + bounds.height - 13);
         }
         if (type == DashboardWidgetType.BANK_HISTORY)
         {
@@ -1124,6 +1162,10 @@ class GielinorDashboardOverlay extends Overlay
         else if (type == DashboardWidgetType.FARM_RUNS)
         {
             farmPage = (farmPage + 1) % Math.max(1, farmPageCount);
+        }
+        else if (type == DashboardWidgetType.GE_MARKET)
+        {
+            gePage = (gePage + 1) % Math.max(1, gePageCount);
         }
         else if (type == DashboardWidgetType.SLAYER)
         {

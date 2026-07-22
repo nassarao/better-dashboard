@@ -118,14 +118,15 @@ class MarketClient
         List<MarketMover> losers = new ArrayList<>();
         for (MarketMover mover : candidates)
         {
-            if (mover.getPercentChange() > 0 && gainers.size() < limit)
+            if (gainers.size() + losers.size() >= limit)
+            {
+                break;
+            }
+            if (mover.getPercentChange() > 0)
             {
                 gainers.add(mover);
             }
-        }
-        for (MarketMover mover : candidates)
-        {
-            if (mover.getPercentChange() < 0 && losers.size() < limit)
+            else if (mover.getPercentChange() < 0)
             {
                 losers.add(mover);
             }
