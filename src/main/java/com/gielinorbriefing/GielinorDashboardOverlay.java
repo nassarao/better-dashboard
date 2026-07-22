@@ -17,6 +17,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.inject.Inject;
@@ -232,6 +233,14 @@ class GielinorDashboardOverlay extends Overlay
         {
             return;
         }
+        List<String> lines = snapshot.getLines().getOrDefault(type, Collections.emptyList());
+        List<FarmPage> farmPages = type == DashboardWidgetType.FARM_RUNS
+            ? farmPages(lines, farmPageCapacity(bounds)) : Collections.emptyList();
+        if (type == DashboardWidgetType.FARM_RUNS)
+        {
+            farmPageCount = Math.max(1, farmPages.size());
+            farmPage = Math.max(0, Math.min(farmPage, farmPageCount - 1));
+        }
         int configuredAlpha = config.dashboardOpacity() * 255 / 100;
         int alpha = editing && !visible ? Math.min(65, configuredAlpha)
             : configuredAlpha;
@@ -272,6 +281,10 @@ class GielinorDashboardOverlay extends Overlay
             && slayerImageService.isShowingBoss()
             && slayerImageService.getDisplayName() != null
                 ? slayerImageService.getDisplayName() + " Boss Guide" : type.getTitle();
+        if (type == DashboardWidgetType.FARM_RUNS && !farmPages.isEmpty())
+        {
+            cardTitle = "Farm Runs \u00b7 " + farmPages.get(farmPage).title;
+        }
         g.drawString(ellipsize(cardTitle, g.getFontMetrics(), bounds.width - 86),
             bounds.x + 72, bounds.y + 31);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
@@ -371,12 +384,11 @@ class GielinorDashboardOverlay extends Overlay
         g.setColor(new Color(255, 255, 255, 18));
         g.drawLine(bounds.x + 12, bounds.y + 74, bounds.x + bounds.width - 12, bounds.y + 74);
 
-        List<String> lines = snapshot.getLines().getOrDefault(type, Collections.emptyList());
         List<Integer> rowItemIds = snapshot.getItemIds().getOrDefault(type,
             Collections.emptyList());
         if (type == DashboardWidgetType.FARM_RUNS)
         {
-            drawFarmPatchLines(g, lines, bounds);
+            drawFarmPatchLines(g, farmPages, bounds);
             lines = Collections.emptyList();
         }
         else if (type == DashboardWidgetType.SLAYER && slayerView == 1)
@@ -490,24 +502,23 @@ class GielinorDashboardOverlay extends Overlay
         }
     }
 
-    private void drawFarmPatchLines(Graphics2D g, List<String> lines, Rectangle bounds)
+    private void drawFarmPatchLines(Graphics2D g, List<FarmPage> pages, Rectangle bounds)
     {
+        if (pages.isEmpty())
+        {
+            return;
+        }
+        List<String> lines = pages.get(farmPage).lines;
         int columns = bounds.width >= 760 ? 3 : bounds.width >= 520 ? 2 : 1;
         int cellHeight = 30;
         int rows = Math.max(1, (bounds.height - 104) / cellHeight);
-        int capacity = Math.max(1, rows * columns);
-        farmPageCount = Math.max(1, (lines.size() + capacity - 1) / capacity);
-        farmPage = Math.max(0, Math.min(farmPage, farmPageCount - 1));
-        int first = farmPage * capacity;
-        int end = Math.min(lines.size(), first + capacity);
         int columnWidth = (bounds.width - 28 - (columns - 1) * 14) / columns;
 
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
-        for (int index = first; index < end; index++)
+        for (int index = 0; index < lines.size(); index++)
         {
-            int relative = index - first;
-            int column = relative / rows;
-            int row = relative % rows;
+            int column = index / rows;
+            int row = index % rows;
             int x = bounds.x + 14 + column * (columnWidth + 14);
             int y = bounds.y + 94 + row * cellHeight;
             String line = lines.get(index);
@@ -525,12 +536,83 @@ class GielinorDashboardOverlay extends Overlay
         if (farmPageCount > 1)
         {
             String page = "Page " + (farmPage + 1) + "/" + farmPageCount
-                + " · click for more patches";
+                + " · click for next patch type";
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
             FontMetrics metrics = g.getFontMetrics();
             g.setColor(theme().muted());
             g.drawString(page, bounds.x + bounds.width - 14 - metrics.stringWidth(page),
                 bounds.y + bounds.height - 13);
+        }
+    }
+
+    private static int farmPageCapacity(Rectangle bounds)
+    {
+        int columns = bounds.width >= 760 ? 3 : bounds.width >= 520 ? 2 : 1;
+        int rows = Math.max(1, (bounds.height - 104) / 30);
+        return Math.max(1, rows * columns);
+    }
+
+    static List<FarmPage> farmPages(List<String> lines, int capacity)
+    {
+        Map<String, List<String>> categories = new LinkedHashMap<>();
+        for (String line : lines)
+        {
+            int separator = line.indexOf('\u00b7');
+            String category = separator > 0 ? line.substring(0, separator).trim()
+                : "Patch Status";
+            String detail = separator > 0 ? line.substring(separator + 1).trim() : line;
+            categories.computeIfAbsent(farmCategoryTitle(category), ignored -> new ArrayList<>())
+                .add(detail);
+        }
+
+        List<FarmPage> pages = new ArrayList<>();
+        int pageCapacity = Math.max(1, capacity);
+        for (Map.Entry<String, List<String>> entry : categories.entrySet())
+        {
+            List<String> categoryLines = entry.getValue();
+            for (int first = 0; first < categoryLines.size(); first += pageCapacity)
+            {
+                pages.add(new FarmPage(entry.getKey(), new ArrayList<>(categoryLines.subList(
+                    first, Math.min(categoryLines.size(), first + pageCapacity)))));
+            }
+        }
+        return pages;
+    }
+
+    private static String farmCategoryTitle(String category)
+    {
+        switch (category.toLowerCase())
+        {
+            case "herb": return "Herbs";
+            case "tree": return "Trees";
+            case "fruit tree": return "Fruit Trees";
+            case "flower": return "Flowers";
+            case "bush": return "Bushes";
+            case "grape": return "Grapes";
+            case "allotment": return "Allotments";
+            default: return category;
+        }
+    }
+
+    static final class FarmPage
+    {
+        private final String title;
+        private final List<String> lines;
+
+        private FarmPage(String title, List<String> lines)
+        {
+            this.title = title;
+            this.lines = lines;
+        }
+
+        String getTitle()
+        {
+            return title;
+        }
+
+        List<String> getLines()
+        {
+            return lines;
         }
     }
 
