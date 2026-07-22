@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -45,6 +47,8 @@ class SlayerImageService
     private final OkHttpClient httpClient;
     private final ScheduledExecutorService executor;
     private final MarketClient marketClient;
+    private final Map<String, BufferedImage> itemImageCache = new ConcurrentHashMap<>();
+    private final Set<String> failedItemImages = ConcurrentHashMap.newKeySet();
 
     private volatile String currentTask;
     private volatile BufferedImage image;
@@ -282,6 +286,7 @@ class SlayerImageService
             if (task.equals(currentTask))
             {
                 loadout = parsedLoadout;
+                hydrateLoadoutImages(task, parsedLoadout);
             }
 
             loaded.add(new Detail("Req: " + guide.requirements, 0));
@@ -425,7 +430,75 @@ class SlayerImageService
             bossLoadout = parsedLoadout;
             bossDetails = Collections.unmodifiableList(parsedDetails);
             bossImage = parsedImage;
+            hydrateLoadoutImages(task, parsedLoadout);
         }
+    }
+
+    private void hydrateLoadoutImages(String task, Loadout target)
+    {
+        executor.execute(() ->
+        {
+            List<Detail> items = new ArrayList<>();
+            items.addAll(target.getGear());
+            items.addAll(target.getInventory());
+            for (RecommendationRow row : target.getRecommendations())
+            {
+                items.addAll(row.getAlternatives());
+            }
+            for (Detail item : items)
+            {
+                if (!task.equals(currentTask) || item.getItemId() > 0 || item.getImage() != null)
+                {
+                    continue;
+                }
+                String title = primaryItemTitle(item.getText());
+                if (title.isEmpty())
+                {
+                    continue;
+                }
+                String key = title.toLowerCase(java.util.Locale.ENGLISH);
+                BufferedImage cached = itemImageCache.get(key);
+                if (cached != null)
+                {
+                    item.setImage(cached);
+                    continue;
+                }
+                if (failedItemImages.contains(key))
+                {
+                    continue;
+                }
+                try
+                {
+                    BufferedImage loaded = fetchImage(title);
+                    if (loaded != null)
+                    {
+                        itemImageCache.put(key, loaded);
+                        item.setImage(loaded);
+                    }
+                    else
+                    {
+                        failedItemImages.add(key);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    failedItemImages.add(key);
+                    log.debug("Unable to load Wiki item image for {}", title, ex);
+                }
+            }
+        });
+    }
+
+    static String primaryItemTitle(String label)
+    {
+        if (label == null)
+        {
+            return "";
+        }
+        String title = label.replaceFirst("\\s+×[0-9]+$", "").trim();
+        title = title.split("\\s+(?:/|>)\\s+", 2)[0].trim();
+        title = title.replaceFirst("(?i)\\s+\\(task only\\)$", "").trim();
+        return title;
     }
 
     private List<Detail> pricedDrops(String wikiText, Map<String, Integer> itemIdsByName,
@@ -1191,6 +1264,7 @@ class SlayerImageService
     {
         private final String text;
         private final int itemId;
+        private volatile BufferedImage image;
 
         Detail(String text, int itemId)
         {
@@ -1206,6 +1280,16 @@ class SlayerImageService
         int getItemId()
         {
             return itemId;
+        }
+
+        BufferedImage getImage()
+        {
+            return image;
+        }
+
+        void setImage(BufferedImage image)
+        {
+            this.image = image;
         }
     }
 

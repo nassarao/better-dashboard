@@ -116,4 +116,15 @@ public class SlayerImageServiceTest
         assertEquals("Abyssal Sire", SlayerImageService.parseBossVariantName(
             "Players may opt to kill the [[Abyssal Sire]] boss instead."));
     }
+
+    @Test
+    public void extractsRepresentativeWikiItemTitle()
+    {
+        assertEquals("Slayer helmet (i)",
+            SlayerImageService.primaryItemTitle("Slayer helmet (i)"));
+        assertEquals("Dragon arrow",
+            SlayerImageService.primaryItemTitle("Dragon arrow / Ruby dragon bolts (e)"));
+        assertEquals("Prayer potion",
+            SlayerImageService.primaryItemTitle("Prayer potion ×12"));
+    }
 }

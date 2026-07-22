@@ -585,13 +585,14 @@ class GielinorDashboardOverlay extends Overlay
             int row = index / columns;
             int cellX = x + column * cellWidth;
             int cellY = y + row * 44;
-            if (item.getItemId() > 0)
+            BufferedImage icon = item.getImage();
+            if (icon == null && item.getItemId() > 0)
             {
-                BufferedImage icon = itemManager.getImage(item.getItemId());
-                if (icon != null)
-                {
-                    g.drawImage(icon, cellX + (cellWidth - 28) / 2, cellY, 28, 25, null);
-                }
+                icon = itemManager.getImage(item.getItemId());
+            }
+            if (icon != null)
+            {
+                g.drawImage(icon, cellX + (cellWidth - 28) / 2, cellY, 28, 25, null);
             }
             g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, cellWidth >= 90 ? 10 : 9));
             g.setColor(theme().text());
@@ -663,13 +664,14 @@ class GielinorDashboardOverlay extends Overlay
             g.setColor(rank == 0 ? alpha(theme().positive(), 115)
                 : new Color(255, 255, 255, 22));
             g.drawRoundRect(cellX + 2, y, Math.max(1, cellWidth - 5), 44, 6, 6);
-            if (item.getItemId() > 0)
+            BufferedImage icon = item.getImage();
+            if (icon == null && item.getItemId() > 0)
             {
-                BufferedImage icon = itemManager.getImage(item.getItemId());
-                if (icon != null)
-                {
-                    g.drawImage(icon, cellX + (cellWidth - 26) / 2, y + 1, 26, 23, null);
-                }
+                icon = itemManager.getImage(item.getItemId());
+            }
+            if (icon != null)
+            {
+                g.drawImage(icon, cellX + (cellWidth - 26) / 2, y + 1, 26, 23, null);
             }
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 8));
             g.setColor(rank == 0 ? theme().positive() : theme().muted());
