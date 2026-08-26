@@ -5,9 +5,11 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import javax.inject.Inject;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
@@ -27,6 +29,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
         "slayer", "farming", "farm", "birdhouse", "dailies", "tracker", "news",
         "xp", "loot", "goals", "timers"}
 )
+@Slf4j
 public class GielinorBriefingPlugin extends Plugin
 {
     @Inject private OverlayManager overlayManager;
@@ -41,6 +44,7 @@ public class GielinorBriefingPlugin extends Plugin
     @Inject private BankHistoryStore bankHistoryStore;
     @Inject private SessionLootStore lootStore;
     @Inject private ScheduledExecutorService executor;
+    @Inject private ClientThread clientThread;
     @Inject private ConfigManager configManager;
 
     private ScheduledFuture<?> bankValuationTask;
@@ -56,7 +60,7 @@ public class GielinorBriefingPlugin extends Plugin
         keyManager.registerKeyListener(dashboardInput);
         briefingService.start();
         bankValuationTask = executor.scheduleWithFixedDelay(
-            dashboardDataService::recordHourlyBankValue, 5, 60, TimeUnit.MINUTES);
+            () -> queueBankRecording(false), 5, 60, TimeUnit.MINUTES);
     }
 
     @Override
@@ -118,9 +122,32 @@ public class GielinorBriefingPlugin extends Plugin
             {
                 bankSyncTask.cancel(false);
             }
-            bankSyncTask = executor.schedule(dashboardDataService::bankSynchronized,
+            bankSyncTask = executor.schedule(() -> queueBankRecording(true),
                 1, TimeUnit.SECONDS);
         }
+    }
+
+    void queueBankRecording(boolean synchronizedBank)
+    {
+        clientThread.invoke(() ->
+        {
+            try
+            {
+                if (synchronizedBank)
+                {
+                    dashboardDataService.bankSynchronized();
+                }
+                else
+                {
+                    dashboardDataService.recordHourlyBankValue();
+                }
+            }
+            catch (RuntimeException ex)
+            {
+                log.warn("Unable to record {} bank value",
+                    synchronizedBank ? "synchronized" : "hourly", ex);
+            }
+        });
     }
 
     @Subscribe
